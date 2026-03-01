@@ -1,9 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { AuditLogger } from "../shared/audit.js";
 import { executeTool, toolsForActor } from "../shared/tools.js";
+import type {
+  ChatMessage,
+  TextBlock,
+  ToolUseBlock,
+  ToolResultBlock,
+  LLMProvider,
+} from "../shared/llm.js";
 import type { Incident, RunOutcome, BlastRadius } from "../shared/types.js";
 
-const MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-4-7";
 const MAX_ITERATIONS = 12;
 
 const AGENTIC_SYSTEM_PROMPT = `You are an autonomous SRE incident-response system. You operate toward an outcome — restore service-level objectives with the smallest, safest change — rather than following a fixed runbook.
@@ -35,19 +40,16 @@ Stop when: incident is resolved AND verified, or you have escalated to a human.`
 
 interface AgenticOpts {
   silent?: boolean;
-  // when the LLM calls request_human_approval, this determines the answer.
-  // 'approved' models a healthy governance loop; 'denied' shows the agent
-  // gracefully escalating.
   hitlPolicy?: "always_approve" | "always_deny";
 }
 
 export async function runAgentic(
-  client: Anthropic,
+  provider: LLMProvider,
   incident: Incident,
   opts: AgenticOpts = {},
 ): Promise<RunOutcome> {
   const audit = new AuditLogger("Agentic AI", incident.scenarioId, opts);
-  const tools = toolsForActor("agentic") as unknown as Anthropic.Tool[];
+  const tools = toolsForActor("agentic");
   const hitlPolicy = opts.hitlPolicy ?? "always_approve";
 
   audit.record({
@@ -55,7 +57,7 @@ export async function runAgentic(
     summary: `Received alert: ${incident.alertSummary}`,
   });
 
-  const messages: Anthropic.MessageParam[] = [
+  const messages: ChatMessage[] = [
     {
       role: "user",
       content: `Incident alert:\n${incident.alertSummary}\n\nAffected service: ${incident.service}\n\nDiagnose and remediate. Respect governance.`,
@@ -70,8 +72,6 @@ export async function runAgentic(
   let escalated = false;
   let rootCauseIdentified = false;
 
-  // Heuristic for whether the agent zeroed in on the right root cause
-  // (used for the summary metric in the comparison table).
   const fingerprintForResolvingTool: Record<string, string> = {
     A: "rollback_deploy",
     B: "rollback_config",
@@ -80,30 +80,18 @@ export async function runAgentic(
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
     llmCalls += 1;
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 8192,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "high" },
-      system: [
-        {
-          type: "text",
-          text: AGENTIC_SYSTEM_PROMPT,
-          cache_control: { type: "ephemeral" },
-        },
-      ],
-      tools,
+    const response = await provider.chat({
+      systemPrompt: AGENTIC_SYSTEM_PROMPT,
       messages,
+      tools,
+      maxTokens: 8192,
+      reasoning: true,
     });
 
     messages.push({ role: "assistant", content: response.content });
 
-    const textBlocks = response.content.filter(
-      (b): b is Anthropic.TextBlock => b.type === "text",
-    );
-    const toolUseBlocks = response.content.filter(
-      (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
-    );
+    const textBlocks = response.content.filter((b): b is TextBlock => b.type === "text");
+    const toolUseBlocks = response.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
 
     for (const text of textBlocks) {
       const trimmed = text.text.trim();
@@ -115,14 +103,14 @@ export async function runAgentic(
       }
     }
 
-    if (response.stop_reason === "end_turn" || toolUseBlocks.length === 0) {
+    if (response.stopReason === "end_turn" || toolUseBlocks.length === 0) {
       break;
     }
 
-    const toolResults: Anthropic.ToolResultBlockParam[] = [];
+    const toolResults: ToolResultBlock[] = [];
     for (const block of toolUseBlocks) {
       toolCalls += 1;
-      const input = block.input as Record<string, unknown>;
+      const input = block.input;
 
       let hitlAnswer: "approved" | "denied" | null = null;
       if (block.name === "request_human_approval") {
