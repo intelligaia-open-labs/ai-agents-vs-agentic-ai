@@ -143,8 +143,8 @@ export default function Page() {
   const incident = SCENARIOS[scenario];
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b border-[var(--color-border)] bg-[var(--color-panel)]">
+    <div className="flex h-screen flex-col overflow-hidden">
+      <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-panel)]">
         <div className="mx-auto max-w-7xl px-6 py-4">
           <h1 className="text-xl font-semibold">AI Agents vs Agentic AI</h1>
           <p className="text-sm text-[var(--color-text-dim)]">
@@ -153,17 +153,19 @@ export default function Page() {
         </div>
       </header>
 
-      <ControlBar
-        scenario={scenario}
-        setScenario={setScenario}
-        provider={provider}
-        setProvider={setProvider}
-        onRun={run}
-        running={running}
-        providerInfo={providerInfo}
-      />
+      <div className="shrink-0">
+        <ControlBar
+          scenario={scenario}
+          setScenario={setScenario}
+          provider={provider}
+          setProvider={setProvider}
+          onRun={run}
+          running={running}
+          providerInfo={providerInfo}
+        />
+      </div>
 
-      <div className="border-b border-[var(--color-border)] bg-[var(--color-bg)]">
+      <div className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
         <div className="mx-auto max-w-7xl px-6 py-3">
           <div className="text-xs text-[var(--color-text-dim)]">
             <span className="font-semibold uppercase tracking-wider">Incident: </span>
@@ -177,12 +179,12 @@ export default function Page() {
       </div>
 
       {topError && (
-        <div className="border-b border-[var(--color-danger)] bg-[var(--color-danger)]/10 px-6 py-2 text-sm text-[var(--color-danger)]">
+        <div className="shrink-0 border-b border-[var(--color-danger)] bg-[var(--color-danger)]/10 px-6 py-2 text-sm text-[var(--color-danger)]">
           {topError}
         </div>
       )}
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 px-6 py-4 lg:grid-cols-2">
+      <main className="mx-auto grid w-full max-w-7xl min-h-0 flex-1 grid-cols-1 gap-4 px-6 py-4 lg:grid-cols-2">
         <AuditColumn
           actor="AI Agent"
           subtitle="bounded runbook · 5 tools · single action"
@@ -199,7 +201,7 @@ export default function Page() {
         />
       </main>
 
-      <footer className="border-t border-[var(--color-border)] bg-[var(--color-panel)] px-6 py-3 text-center text-xs text-[var(--color-text-dim)]">
+      <footer className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-panel)] px-6 py-3 text-center text-xs text-[var(--color-text-dim)]">
         Mocked infrastructure · no real systems touched · BYOK
       </footer>
 
