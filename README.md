@@ -135,6 +135,19 @@ What's portable and what isn't:
 - **Anthropic-only**: adaptive thinking + `effort` (the Agentic side will run without them on OpenAI gpt-4o / Ollama — quality will degrade somewhat on hard reasoning steps but the architectural pattern still demonstrates).
 - **Ollama-only caveat**: smaller models (≤7B) often skip tool calling or hallucinate tool names. If the Agent or Agentic side stalls, switch to a stronger model.
 
+### Routing through a gateway or proxy
+
+The provider abstraction only cares about the wire format. Any endpoint that speaks the OpenAI chat-completions API or the Anthropic Messages API can be substituted for the default cloud endpoint via an optional base-URL env var. Useful for self-hosted gateways, on-prem deployments, central proxies that add auth / rate limiting / logging, and OpenAI-compatible third-party aggregators.
+
+| Gateway type | How to point at it |
+|---|---|
+| **OpenAI-compatible proxy** (LiteLLM, vLLM, custom internal gateway, on-prem deployment) | `LLM_PROVIDER=openai` + `OPENAI_BASE_URL=<gateway-url>` + `OPENAI_API_KEY=<gateway-token>` + `OPENAI_MODEL=<model-the-gateway-serves>` |
+| **Anthropic-compatible gateway** (anything exposing `/v1/messages`) | `LLM_PROVIDER=anthropic` + `ANTHROPIC_BASE_URL=<gateway-url>` + `ANTHROPIC_API_KEY=<gateway-token>` + `ANTHROPIC_MODEL=<model-the-gateway-serves>` |
+| **Aggregators** — OpenRouter, Together, Groq, Fireworks, Azure OpenAI | `LLM_PROVIDER=openai` + their `OPENAI_BASE_URL` + their `OPENAI_API_KEY` + a model they route |
+| **Local Ollama** (no auth, default port) | `LLM_PROVIDER=ollama` is the convenience preset (default `http://localhost:11434/v1`) |
+
+If your gateway speaks both shims (OpenAI and Anthropic), pick whichever provider matches the reasoning capability you want on the Agentic side — Anthropic-shape lets you opt into adaptive thinking, OpenAI-shape lets you opt into o-series `reasoning_effort`.
+
 ---
 
 ## What to look at in the output
