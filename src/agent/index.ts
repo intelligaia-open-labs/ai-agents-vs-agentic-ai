@@ -7,7 +7,7 @@ import type {
   ToolResultBlock,
   LLMProvider,
 } from "../shared/llm.js";
-import type { Incident, RunOutcome } from "../shared/types.js";
+import type { AuditEntry, Incident, RunOutcome } from "../shared/types.js";
 
 const MAX_ITERATIONS = 6;
 
@@ -31,12 +31,20 @@ const AGENT_SYSTEM_PROMPT = `You are an SRE incident-response automation agent. 
 # Output style
 For each step, state the action you're taking in one short sentence, then call the tool. After your final remediation action, output a single closing sentence and stop.`;
 
+export interface RunAgentOpts {
+  silent?: boolean;
+  onEvent?: (entry: AuditEntry) => void;
+}
+
 export async function runAgent(
   provider: LLMProvider,
   incident: Incident,
-  opts: { silent?: boolean } = {},
+  opts: RunAgentOpts = {},
 ): Promise<RunOutcome> {
-  const audit = new AuditLogger("AI Agent", incident.scenarioId, opts);
+  const audit = new AuditLogger("AI Agent", incident.scenarioId, {
+    silent: opts.silent,
+    onEntry: opts.onEvent,
+  });
   const tools = toolsForActor("agent");
 
   audit.record({

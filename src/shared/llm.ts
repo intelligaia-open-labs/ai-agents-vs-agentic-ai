@@ -93,6 +93,49 @@ export function getProvider(): LLMProvider {
   }
 }
 
+export interface ProviderConfig {
+  name: "anthropic" | "openai" | "ollama";
+  apiKey?: string;
+  model?: string;
+  baseURL?: string;
+}
+
+/** Build a provider from explicit config (e.g. from a web request) instead of env. */
+export function createProvider(cfg: ProviderConfig): LLMProvider {
+  switch (cfg.name) {
+    case "anthropic": {
+      if (!cfg.apiKey) throw new Error("Anthropic provider requires an apiKey.");
+      const client = new Anthropic({ apiKey: cfg.apiKey, baseURL: cfg.baseURL });
+      const model = cfg.model ?? "claude-opus-4-7";
+      return {
+        name: "anthropic",
+        modelInUse: model,
+        chat: (req) => anthropicChat(client, model, req),
+      };
+    }
+    case "openai": {
+      if (!cfg.apiKey) throw new Error("OpenAI provider requires an apiKey.");
+      const client = new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL });
+      const model = cfg.model ?? "gpt-4o";
+      return {
+        name: "openai",
+        modelInUse: model,
+        chat: (req) => openaiCompatChat(client, model, req, { supportsReasoning: model.startsWith("o") }),
+      };
+    }
+    case "ollama": {
+      const baseURL = cfg.baseURL ?? "http://localhost:11434/v1";
+      const model = cfg.model ?? "llama3.1";
+      const client = new OpenAI({ baseURL, apiKey: cfg.apiKey ?? "ollama" });
+      return {
+        name: "ollama",
+        modelInUse: model,
+        chat: (req) => openaiCompatChat(client, model, req, { supportsReasoning: false }),
+      };
+    }
+  }
+}
+
 // ── Anthropic ────────────────────────────────────────────────────────────────
 
 function anthropicProvider(): LLMProvider {
@@ -105,47 +148,53 @@ function anthropicProvider(): LLMProvider {
   return {
     name: "anthropic",
     modelInUse: model,
-    async chat(req: ChatRequest): Promise<ChatResponse> {
-      const params: Anthropic.MessageCreateParamsNonStreaming = {
-        model,
-        max_tokens: req.maxTokens ?? 4096,
-        system: [
-          { type: "text", text: req.systemPrompt, cache_control: { type: "ephemeral" } },
-        ],
-        tools: req.tools.map((t) => ({
-          name: t.name,
-          description: t.description,
-          input_schema: t.input_schema as Anthropic.Tool.InputSchema,
-        })),
-        messages: req.messages.map(toAnthropicMessage),
-      };
-      if (req.reasoning) {
-        params.thinking = { type: "adaptive" };
-        params.output_config = { effort: "high" };
-      }
-      const resp = await client.messages.create(params);
-      const content: AssistantContentBlock[] = [];
-      for (const block of resp.content) {
-        if (block.type === "text") {
-          content.push({ type: "text", text: block.text });
-        } else if (block.type === "tool_use") {
-          content.push({
-            type: "tool_use",
-            id: block.id,
-            name: block.name,
-            input: block.input as Record<string, unknown>,
-          });
-        } else if (block.type === "thinking") {
-          content.push({
-            type: "thinking",
-            thinking: block.thinking ?? "",
-            signature: block.signature,
-          });
-        }
-      }
-      return { content, stopReason: normalizeAnthropicStop(resp.stop_reason) };
-    },
+    chat: (req) => anthropicChat(client, model, req),
   };
+}
+
+async function anthropicChat(
+  client: Anthropic,
+  model: string,
+  req: ChatRequest,
+): Promise<ChatResponse> {
+  const params: Anthropic.MessageCreateParamsNonStreaming = {
+    model,
+    max_tokens: req.maxTokens ?? 4096,
+    system: [
+      { type: "text", text: req.systemPrompt, cache_control: { type: "ephemeral" } },
+    ],
+    tools: req.tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      input_schema: t.input_schema as Anthropic.Tool.InputSchema,
+    })),
+    messages: req.messages.map(toAnthropicMessage),
+  };
+  if (req.reasoning) {
+    params.thinking = { type: "adaptive" };
+    params.output_config = { effort: "high" };
+  }
+  const resp = await client.messages.create(params);
+  const content: AssistantContentBlock[] = [];
+  for (const block of resp.content) {
+    if (block.type === "text") {
+      content.push({ type: "text", text: block.text });
+    } else if (block.type === "tool_use") {
+      content.push({
+        type: "tool_use",
+        id: block.id,
+        name: block.name,
+        input: block.input as Record<string, unknown>,
+      });
+    } else if (block.type === "thinking") {
+      content.push({
+        type: "thinking",
+        thinking: block.thinking ?? "",
+        signature: block.signature,
+      });
+    }
+  }
+  return { content, stopReason: normalizeAnthropicStop(resp.stop_reason) };
 }
 
 function toAnthropicMessage(m: ChatMessage): Anthropic.MessageParam {

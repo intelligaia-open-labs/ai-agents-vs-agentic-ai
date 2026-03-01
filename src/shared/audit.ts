@@ -5,13 +5,15 @@ export class AuditLogger {
   private entries: AuditEntry[] = [];
   private step = 0;
   private silent: boolean;
+  private onEntry?: (entry: AuditEntry) => void;
 
   constructor(
     private actor: "AI Agent" | "Agentic AI",
     private scenario: ScenarioId,
-    opts: { silent?: boolean } = {},
+    opts: { silent?: boolean; onEntry?: (entry: AuditEntry) => void } = {},
   ) {
     this.silent = opts.silent ?? false;
+    this.onEntry = opts.onEntry;
   }
 
   record(entry: Omit<AuditEntry, "ts" | "step" | "actor" | "scenario">): AuditEntry {
@@ -25,6 +27,7 @@ export class AuditLogger {
     };
     this.entries.push(full);
     if (!this.silent) this.print(full);
+    if (this.onEntry) this.onEntry(full);
     return full;
   }
 
