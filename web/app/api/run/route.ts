@@ -69,6 +69,10 @@ export async function POST(req: NextRequest) {
         write({ kind: "audit", actor: "Agentic AI", entry } as SSEEvent);
       },
       approvalHandler: async (req: ApprovalRequest) => {
+        // Register the pending promise BEFORE emitting the SSE event, so any
+        // approve POST that arrives immediately after the client sees the
+        // event finds it in the map.
+        const decision = awaitApproval(req.tool_use_id);
         write({
           kind: "approval-needed",
           tool_use_id: req.tool_use_id,
@@ -77,7 +81,7 @@ export async function POST(req: NextRequest) {
           blast_radius: req.blast_radius,
           confidence: req.confidence,
         });
-        return awaitApproval(req.tool_use_id);
+        return decision;
       },
     })
       .then((outcome) => write({ kind: "outcome", actor: "Agentic AI", outcome }))
