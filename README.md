@@ -1,3 +1,9 @@
+
+
+https://github.com/user-attachments/assets/21a1de49-029a-4971-87cf-abf8e42ba21d
+
+
+
 # AI Agents vs Agentic AI — A Working Example
 
 A runnable, side-by-side comparison of two systems handling the **same enterprise incident**. Built to make the architectural difference between "an AI Agent" and "Agentic AI" concrete enough to discuss in a board room — not just a slide deck.
