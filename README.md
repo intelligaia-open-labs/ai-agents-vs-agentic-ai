@@ -6,7 +6,7 @@ The scenario: an SRE on-call incident-response system. Same alerts, same infrast
 
 ## Watch the walkthrough
 
-<video src="https://github.com/intelligaia-open-labs/ai-agents-vs-agentic-ai/releases/download/v1.0/agents-vs-agentic-explainer.mp4" controls poster="docs/preview.png" width="100%"></video>
+[![AI Agents vs Agentic AI — side-by-side](docs/preview.png)](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)
 
 A 2½-minute explainer pairs this repo with the article it accompanies: **[AI Agents vs Agentic AI: A Distinction Many Organizations Are Still Missing](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)** (LinkedIn). The 4K master is also published as a release asset on this repo's [Releases](../../releases) page.
 
