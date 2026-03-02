@@ -4,6 +4,12 @@ A runnable, side-by-side comparison of two systems handling the **same enterpris
 
 The scenario: an SRE on-call incident-response system. Same alerts, same infrastructure, same toolset where it overlaps. Two very different operating models.
 
+## Watch the walkthrough
+
+[![AI Agents vs Agentic AI — side-by-side](docs/preview.png)](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)
+
+A 2½-minute explainer pairs this repo with the article it accompanies: **[AI Agents vs Agentic AI: A Distinction Many Organizations Are Still Missing](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)** (LinkedIn). The 4K master is also published as a release asset on this repo's [Releases](../../releases) page.
+
 ---
 
 ## The distinction, in 60 seconds
