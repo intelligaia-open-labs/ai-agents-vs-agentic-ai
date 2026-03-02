@@ -1,9 +1,3 @@
-
-
-https://github.com/user-attachments/assets/21a1de49-029a-4971-87cf-abf8e42ba21d
-
-
-
 # AI Agents vs Agentic AI — A Working Example
 
 A runnable, side-by-side comparison of two systems handling the **same enterprise incident**. Built to make the architectural difference between "an AI Agent" and "Agentic AI" concrete enough to discuss in a board room — not just a slide deck.
@@ -12,7 +6,7 @@ The scenario: an SRE on-call incident-response system. Same alerts, same infrast
 
 ## Watch the walkthrough
 
-[![AI Agents vs Agentic AI — side-by-side](docs/preview.png)](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)
+https://github.com/user-attachments/assets/21a1de49-029a-4971-87cf-abf8e42ba21d
 
 A 2½-minute explainer pairs this repo with the article it accompanies: **[AI Agents vs Agentic AI: A Distinction Many Organizations Are Still Missing](https://www.linkedin.com/pulse/ai-agents-vs-agentic-distinction-many-organizations-still-chandra-ob8bc/)** (LinkedIn). The 4K master is also published as a release asset on this repo's [Releases](../../releases) page.
 
