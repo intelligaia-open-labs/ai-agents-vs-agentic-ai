@@ -71,7 +71,12 @@ The full audit log of every decision — actor, tool, rationale, confidence, bla
 
 ## Run it
 
-> Don't want to run it? See **[`traces/sample-output.md`](./traces/sample-output.md)** for a real recorded trace of all three scenarios side-by-side (captured against `claude-opus-4-7` with adaptive thinking on the Agentic side). Actual fresh runs will vary in step count and phrasing — LLM output is non-deterministic — but the architectural contrast is stable: the Agent resolves Scenario A and escalates B and C; the Agentic system resolves all three, with HITL approval on B and C.
+> Don't want to run it? Two real recorded traces are checked in:
+>
+> - **[`traces/sample-output.md`](./traces/sample-output.md)** — all three scenarios on Anthropic `claude-opus-4-7` (cloud, adaptive thinking on the Agentic side). The Agent resolves Scenario A and escalates B and C; the Agentic system resolves all three with HITL approval on B and C.
+> - **[`traces/sample-output-local-ollama.md`](./traces/sample-output-local-ollama.md)** — Scenarios A and B on a fully local Ollama instance running `qwen3.6`. Same code, same prompts, only `.env` differs. Demonstrates provider portability — and a real failure mode worth seeing: on Scenario B the local model correctly reasons through the gate, gets human approval, then stalls without executing the action. Useful evidence that architecture is necessary but not sufficient.
+>
+> LLM output is non-deterministic, so a fresh run will not match either trace verbatim — but the architectural contrast is stable.
 
 ```sh
 cd ai-agents-vs-agentic-ai
