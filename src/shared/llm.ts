@@ -99,7 +99,8 @@ function anthropicProvider(): LLMProvider {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new Error("ANTHROPIC_API_KEY not set. Either set it, or switch LLM_PROVIDER.");
   }
-  const client = new Anthropic();
+  const baseURL = process.env.ANTHROPIC_BASE_URL;
+  const client = new Anthropic(baseURL ? { baseURL } : {});
   const model = process.env.ANTHROPIC_MODEL ?? "claude-opus-4-7";
   return {
     name: "anthropic",
@@ -186,7 +187,8 @@ function openaiProvider(): LLMProvider {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY not set. Either set it, or switch LLM_PROVIDER.");
   }
-  const client = new OpenAI();
+  const baseURL = process.env.OPENAI_BASE_URL;
+  const client = new OpenAI(baseURL ? { baseURL } : {});
   const model = process.env.OPENAI_MODEL ?? "gpt-4o";
   return {
     name: "openai",
