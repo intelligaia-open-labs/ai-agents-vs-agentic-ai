@@ -1,0 +1,26 @@
+{
+  "name": "ai-agents-vs-agentic-ai",
+  "version": "1.0.0",
+  "description": "Working comparison of AI Agents vs Agentic AI on the same enterprise incident — incident triage example for C-level audiences.",
+  "type": "module",
+  "scripts": {
+    "agent": "tsx src/cli.ts agent",
+    "agentic": "tsx src/cli.ts agentic",
+    "compare": "tsx src/cli.ts compare",
+    "compare:all": "tsx src/cli.ts compare-all",
+    "scenarios": "tsx src/cli.ts list"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.95.0",
+    "chalk": "^5.3.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
