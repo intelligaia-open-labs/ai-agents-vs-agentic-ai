@@ -1,9 +1,9 @@
 import "dotenv/config";
-import Anthropic from "@anthropic-ai/sdk";
 import chalk from "chalk";
 import { runAgent } from "./agent/index.js";
 import { runAgentic } from "./agentic/index.js";
 import { SCENARIOS, listScenarios } from "./shared/scenarios.js";
+import { getProvider, type LLMProvider } from "./shared/llm.js";
 import type { ScenarioId, RunOutcome } from "./shared/types.js";
 
 function fail(msg: string): never {
@@ -11,11 +11,12 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
-function getClient(): Anthropic {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    fail("ANTHROPIC_API_KEY not set. Copy .env.example to .env and add your key.");
+function loadProvider(): LLMProvider {
+  try {
+    return getProvider();
+  } catch (e) {
+    fail((e as Error).message);
   }
-  return new Anthropic();
 }
 
 function parseScenario(raw: string | undefined): ScenarioId {
@@ -33,6 +34,10 @@ function printHeader(title: string) {
   console.log(chalk.bold.white(bar));
   console.log(chalk.bold.white(`  ${title}`));
   console.log(chalk.bold.white(bar));
+}
+
+function printProvider(p: LLMProvider) {
+  console.log(chalk.dim(`  Provider: ${p.name}  ·  Model: ${p.modelInUse}`));
 }
 
 function printIncident(scenarioId: ScenarioId) {
@@ -80,27 +85,30 @@ function printComparison(agent: RunOutcome, agentic: RunOutcome) {
 }
 
 async function runOne(actor: "agent" | "agentic", scenarioId: ScenarioId) {
-  const client = getClient();
+  const provider = loadProvider();
   const incident = SCENARIOS[scenarioId];
   printIncident(scenarioId);
   printHeader(actor === "agent" ? "AI Agent (bounded runbook)" : "Agentic AI (goal-driven)");
+  printProvider(provider);
   const result = actor === "agent"
-    ? await runAgent(client, incident)
-    : await runAgentic(client, incident);
+    ? await runAgent(provider, incident)
+    : await runAgentic(provider, incident);
   printSummary(result);
 }
 
 async function runCompare(scenarioId: ScenarioId) {
-  const client = getClient();
+  const provider = loadProvider();
   const incident = SCENARIOS[scenarioId];
   printIncident(scenarioId);
 
   printHeader("AI Agent (bounded runbook)");
-  const agentResult = await runAgent(client, incident);
+  printProvider(provider);
+  const agentResult = await runAgent(provider, incident);
   printSummary(agentResult);
 
   printHeader("Agentic AI (goal-driven)");
-  const agenticResult = await runAgentic(client, incident);
+  printProvider(provider);
+  const agenticResult = await runAgentic(provider, incident);
   printSummary(agenticResult);
 
   printComparison(agentResult, agenticResult);
@@ -125,6 +133,8 @@ function listAll() {
   console.log(chalk.dim("  npm run compare:all           # all three scenarios"));
   console.log(chalk.dim("  npm run agent -- B            # just the AI Agent"));
   console.log(chalk.dim("  npm run agentic -- B          # just the Agentic AI"));
+  console.log("");
+  console.log(chalk.dim("Switch provider with LLM_PROVIDER=anthropic|openai|ollama in your .env"));
 }
 
 async function main() {

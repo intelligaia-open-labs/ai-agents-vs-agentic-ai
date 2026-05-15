@@ -89,7 +89,51 @@ npm run agent -- B             # just the bounded Agent
 npm run agentic -- B           # just the goal-driven Agentic system
 ```
 
-Requires Node 20+. Uses the Anthropic SDK with `claude-opus-4-7` (adaptive thinking on the Agentic side, no thinking on the Agent side). Both systems read the same mock infrastructure — no real systems are touched.
+Requires Node 20+. Defaults to Anthropic `claude-opus-4-7` (adaptive thinking on the Agentic side). Both systems read the same mock infrastructure — no real systems are touched.
+
+---
+
+## Providers — Anthropic, OpenAI, or Ollama
+
+This isn't tied to Anthropic. The agent and agentic loops are written against a thin provider interface (`src/shared/llm.ts`); switch by setting `LLM_PROVIDER` in your `.env`. Bring whichever key you already have.
+
+| `LLM_PROVIDER` | Required vars | Default model | Reasoning toggle on the Agentic side |
+|---|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-opus-4-7` | adaptive thinking + `effort: "high"` |
+| `openai` | `OPENAI_API_KEY` | `gpt-4o` | `reasoning_effort: "high"` (only if the model is an `o-series` reasoning model — e.g. `OPENAI_MODEL=o4-mini`) |
+| `ollama` | — (just run `ollama serve` locally) | `llama3.1` | not natively supported; use a stronger model for the Agentic side, e.g. `OLLAMA_MODEL=llama3.1:70b` or `qwen2.5:14b` |
+
+**Anthropic** (default — no changes from the quickstart above):
+```sh
+echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+npm run compare -- B
+```
+
+**OpenAI**:
+```sh
+cat > .env <<EOF
+LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o
+EOF
+npm run compare -- B
+```
+
+**Ollama** (local — needs a tool-capable model):
+```sh
+ollama pull llama3.1        # or qwen2.5, mistral-nemo
+ollama serve                # in another terminal
+cat > .env <<EOF
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=llama3.1
+EOF
+npm run compare -- B
+```
+
+What's portable and what isn't:
+- **Portable across all three**: tool schemas, the runbook system prompt, governance gate, audit log, all three scenarios, the comparison output.
+- **Anthropic-only**: adaptive thinking + `effort` (the Agentic side will run without them on OpenAI gpt-4o / Ollama — quality will degrade somewhat on hard reasoning steps but the architectural pattern still demonstrates).
+- **Ollama-only caveat**: smaller models (≤7B) often skip tool calling or hallucinate tool names. If the Agent or Agentic side stalls, switch to a stronger model.
 
 ---
 
@@ -152,5 +196,6 @@ ai-agents-vs-agentic-ai/
         ├── types.ts            # Domain types
         ├── tools.ts            # Mock infrastructure + tool schemas
         ├── scenarios.ts        # The three incidents
-        └── audit.ts            # Structured decision log
+        ├── audit.ts            # Structured decision log
+        └── llm.ts              # Provider abstraction (Anthropic / OpenAI / Ollama)
 ```

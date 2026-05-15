@@ -1,9 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { AuditLogger } from "../shared/audit.js";
 import { executeTool, toolsForActor } from "../shared/tools.js";
+import type {
+  ChatMessage,
+  TextBlock,
+  ToolUseBlock,
+  ToolResultBlock,
+  LLMProvider,
+} from "../shared/llm.js";
 import type { Incident, RunOutcome } from "../shared/types.js";
 
-const MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-4-7";
 const MAX_ITERATIONS = 6;
 
 const AGENT_SYSTEM_PROMPT = `You are an SRE incident-response automation agent. You execute a fixed runbook. You are bounded by design.
@@ -27,19 +32,19 @@ const AGENT_SYSTEM_PROMPT = `You are an SRE incident-response automation agent. 
 For each step, state the action you're taking in one short sentence, then call the tool. After your final remediation action, output a single closing sentence and stop.`;
 
 export async function runAgent(
-  client: Anthropic,
+  provider: LLMProvider,
   incident: Incident,
   opts: { silent?: boolean } = {},
 ): Promise<RunOutcome> {
   const audit = new AuditLogger("AI Agent", incident.scenarioId, opts);
-  const tools = toolsForActor("agent") as unknown as Anthropic.Tool[];
+  const tools = toolsForActor("agent");
 
   audit.record({
     phase: "ingest",
     summary: `Received alert: ${incident.alertSummary}`,
   });
 
-  const messages: Anthropic.MessageParam[] = [
+  const messages: ChatMessage[] = [
     {
       role: "user",
       content: `Incident alert:\n${incident.alertSummary}\n\nAffected service: ${incident.service}\n\nFollow your runbook.`,
@@ -54,28 +59,17 @@ export async function runAgent(
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
     llmCalls += 1;
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 2048,
-      system: [
-        {
-          type: "text",
-          text: AGENT_SYSTEM_PROMPT,
-          cache_control: { type: "ephemeral" },
-        },
-      ],
-      tools,
+    const response = await provider.chat({
+      systemPrompt: AGENT_SYSTEM_PROMPT,
       messages,
+      tools,
+      maxTokens: 2048,
     });
 
     messages.push({ role: "assistant", content: response.content });
 
-    const textBlocks = response.content.filter(
-      (b): b is Anthropic.TextBlock => b.type === "text",
-    );
-    const toolUseBlocks = response.content.filter(
-      (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
-    );
+    const textBlocks = response.content.filter((b): b is TextBlock => b.type === "text");
+    const toolUseBlocks = response.content.filter((b): b is ToolUseBlock => b.type === "tool_use");
 
     for (const text of textBlocks) {
       const trimmed = text.text.trim();
@@ -84,18 +78,18 @@ export async function runAgent(
       }
     }
 
-    if (response.stop_reason === "end_turn" || toolUseBlocks.length === 0) {
+    if (response.stopReason === "end_turn" || toolUseBlocks.length === 0) {
       break;
     }
 
-    const toolResults: Anthropic.ToolResultBlockParam[] = [];
+    const toolResults: ToolResultBlock[] = [];
     for (const block of toolUseBlocks) {
       toolCalls += 1;
-      const result = executeTool(
-        block.name,
-        block.input as Record<string, unknown>,
-        { scenarioId: incident.scenarioId, alreadyResolved: resolved, hitlAnswer: null },
-      );
+      const result = executeTool(block.name, block.input, {
+        scenarioId: incident.scenarioId,
+        alreadyResolved: resolved,
+        hitlAnswer: null,
+      });
 
       audit.record({
         phase: block.name.startsWith("get_") || block.name.startsWith("search_") ? "investigate" : "act",
@@ -125,19 +119,15 @@ export async function runAgent(
     messages.push({ role: "user", content: toolResults });
 
     if (resolved || escalated) {
-      // Force the model to wrap up
-      const wrap = await client.messages.create({
-        model: MODEL,
-        max_tokens: 256,
-        system: [
-          { type: "text", text: AGENT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-        ],
-        tools,
+      const wrap = await provider.chat({
+        systemPrompt: AGENT_SYSTEM_PROMPT,
         messages,
+        tools,
+        maxTokens: 256,
       });
       llmCalls += 1;
       messages.push({ role: "assistant", content: wrap.content });
-      const closing = wrap.content.find((b): b is Anthropic.TextBlock => b.type === "text");
+      const closing = wrap.content.find((b): b is TextBlock => b.type === "text");
       if (closing?.text.trim()) {
         audit.record({
           phase: resolved ? "verify" : "escalate",
