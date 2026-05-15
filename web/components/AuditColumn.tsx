@@ -57,7 +57,7 @@ export function AuditColumn({
 
   return (
     <div className="flex h-full min-h-0 flex-col rounded-lg border border-[var(--color-border)] bg-[var(--color-panel)]">
-      <header className="flex items-baseline justify-between border-b border-[var(--color-border)] px-5 py-3">
+      <header className="shrink-0 flex items-baseline justify-between border-b border-[var(--color-border)] px-5 py-3">
         <div>
           <h2 className="text-lg font-semibold" style={{ color: accent }}>
             {actor}
@@ -69,7 +69,7 @@ export function AuditColumn({
 
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto px-5 py-4 font-mono text-[13px] leading-relaxed"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4 font-mono text-[13px] leading-relaxed"
       >
         {entries.length === 0 && status === "idle" && (
           <p className="text-[var(--color-text-dim)]">Waiting to start…</p>
@@ -123,7 +123,7 @@ function OutcomeFooter({ outcome }: { outcome: RunOutcome }) {
       : "var(--color-danger)";
   const stateLabel = outcome.resolved ? "RESOLVED" : escalated ? "ESCALATED TO HUMAN" : "UNRESOLVED";
   return (
-    <footer className="border-t border-[var(--color-border)] px-5 py-3 text-xs">
+    <footer className="shrink-0 border-t border-[var(--color-border)] px-5 py-3 text-xs">
       <div className="mb-2 font-mono font-bold" style={{ color: stateColor }}>
         {stateLabel}
       </div>
