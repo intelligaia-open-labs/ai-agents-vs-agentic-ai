@@ -178,13 +178,16 @@ async function anthropicChat(
   const content: AssistantContentBlock[] = [];
   for (const block of resp.content) {
     if (block.type === "text") {
-      content.push({ type: "text", text: block.text });
+      // Some Anthropic-compatible gateways omit the `text` field on empty
+      // blocks. Coerce to string so downstream `.trim()` / equality checks
+      // don't blow up.
+      content.push({ type: "text", text: block.text ?? "" });
     } else if (block.type === "tool_use") {
       content.push({
         type: "tool_use",
         id: block.id,
         name: block.name,
-        input: block.input as Record<string, unknown>,
+        input: (block.input ?? {}) as Record<string, unknown>,
       });
     } else if (block.type === "thinking") {
       content.push({

@@ -55,13 +55,14 @@ export async function POST(req: NextRequest) {
       },
     })
       .then((outcome) => write({ kind: "outcome", actor: "AI Agent", outcome }))
-      .catch((err) =>
+      .catch((err) => {
+        console.error("[/api/run] AI Agent error:", err);
         write({
           kind: "error",
           actor: "AI Agent",
           message: err instanceof Error ? err.message : String(err),
-        }),
-      );
+        });
+      });
 
     const agenticPromise = runAgentic(llm, incident, {
       silent: true,
@@ -85,13 +86,14 @@ export async function POST(req: NextRequest) {
       },
     })
       .then((outcome) => write({ kind: "outcome", actor: "Agentic AI", outcome }))
-      .catch((err) =>
+      .catch((err) => {
+        console.error("[/api/run] Agentic AI error:", err);
         write({
           kind: "error",
           actor: "Agentic AI",
           message: err instanceof Error ? err.message : String(err),
-        }),
-      );
+        });
+      });
 
     await Promise.all([agentPromise, agenticPromise]);
   });
