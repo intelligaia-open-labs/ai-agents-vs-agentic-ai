@@ -7,7 +7,17 @@ import type {
   ToolResultBlock,
   LLMProvider,
 } from "../shared/llm.js";
-import type { Incident, RunOutcome, BlastRadius } from "../shared/types.js";
+import type { AuditEntry, Incident, RunOutcome, BlastRadius } from "../shared/types.js";
+
+export interface ApprovalRequest {
+  tool_use_id: string;
+  proposed_action: string;
+  rationale: string;
+  blast_radius: BlastRadius;
+  confidence: number;
+}
+
+export type ApprovalHandler = (req: ApprovalRequest) => Promise<"approved" | "denied">;
 
 const MAX_ITERATIONS = 12;
 
@@ -38,19 +48,26 @@ Before each tool call, write one short paragraph (3–6 lines) showing your curr
 
 Stop when: incident is resolved AND verified, or you have escalated to a human.`;
 
-interface AgenticOpts {
+export interface RunAgenticOpts {
   silent?: boolean;
+  onEvent?: (entry: AuditEntry) => void;
   hitlPolicy?: "always_approve" | "always_deny";
+  /** When provided, called for every request_human_approval tool use and used instead of the static policy. */
+  approvalHandler?: ApprovalHandler;
 }
 
 export async function runAgentic(
   provider: LLMProvider,
   incident: Incident,
-  opts: AgenticOpts = {},
+  opts: RunAgenticOpts = {},
 ): Promise<RunOutcome> {
-  const audit = new AuditLogger("Agentic AI", incident.scenarioId, opts);
+  const audit = new AuditLogger("Agentic AI", incident.scenarioId, {
+    silent: opts.silent,
+    onEntry: opts.onEvent,
+  });
   const tools = toolsForActor("agentic");
   const hitlPolicy = opts.hitlPolicy ?? "always_approve";
+  const approvalHandler = opts.approvalHandler;
 
   audit.record({
     phase: "ingest",
@@ -114,8 +131,18 @@ export async function runAgentic(
 
       let hitlAnswer: "approved" | "denied" | null = null;
       if (block.name === "request_human_approval") {
-        hitlAnswer = hitlPolicy === "always_approve" ? "approved" : "denied";
         hitlInvocations += 1;
+        if (approvalHandler) {
+          hitlAnswer = await approvalHandler({
+            tool_use_id: block.id,
+            proposed_action: String(input.proposed_action ?? ""),
+            rationale: String(input.rationale ?? ""),
+            blast_radius: (input.blast_radius as BlastRadius) ?? "medium",
+            confidence: typeof input.confidence === "number" ? (input.confidence as number) : 0,
+          });
+        } else {
+          hitlAnswer = hitlPolicy === "always_approve" ? "approved" : "denied";
+        }
       }
 
       const result = executeTool(block.name, input, {

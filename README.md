@@ -71,6 +71,11 @@ The full audit log of every decision — actor, tool, rationale, confidence, bla
 
 ## Run it
 
+The demo has **two surfaces**, both running against the same code:
+
+- **CLI** — engineering audience. Side-by-side traces print to your terminal. Run `npm run compare -- B`. Best for self-serve learning and grabbing recorded traces.
+- **Web UI** — exec / live-demo audience. Two streaming columns side-by-side, **real Approve/Deny modal** when the governance gate fires. Bring-your-own-key in the browser. See [`web/README.md`](./web/README.md) for setup; in short: `cd web && npm install && npm run dev` opens http://localhost:3000.
+
 > Don't want to run it? Two real recorded traces are checked in:
 >
 > - **[`traces/sample-output.md`](./traces/sample-output.md)** — all three scenarios on Anthropic `claude-opus-4-7` (cloud, adaptive thinking on the Agentic side). The Agent resolves Scenario A and escalates B and C; the Agentic system resolves all three with HITL approval on B and C.
@@ -203,17 +208,23 @@ The demo deliberately operationalizes several themes that often stay abstract:
 ```
 ai-agents-vs-agentic-ai/
 ├── README.md
-├── package.json
+├── package.json                # CLI dependencies
 ├── tsconfig.json
 ├── .env.example
-└── src/
-    ├── cli.ts                  # CLI entry point
-    ├── agent/index.ts          # Bounded AI Agent
-    ├── agentic/index.ts        # Goal-driven Agentic AI
-    └── shared/
-        ├── types.ts            # Domain types
-        ├── tools.ts            # Mock infrastructure + tool schemas
-        ├── scenarios.ts        # The three incidents
-        ├── audit.ts            # Structured decision log
-        └── llm.ts              # Provider abstraction (Anthropic / OpenAI / Ollama)
+├── src/                        # shared code: CLI + web both run against this
+│   ├── cli.ts                  # CLI entry point
+│   ├── agent/index.ts          # Bounded AI Agent
+│   ├── agentic/index.ts        # Goal-driven Agentic AI
+│   └── shared/
+│       ├── types.ts            # Domain types
+│       ├── tools.ts            # Mock infrastructure + tool schemas
+│       ├── scenarios.ts        # The three incidents
+│       ├── audit.ts            # Structured decision log (with onEntry callback)
+│       └── llm.ts              # Provider abstraction (Anthropic / OpenAI / Ollama)
+└── web/                        # Next.js UI — BYOK, streaming side-by-side, real HITL modal
+    ├── app/
+    │   ├── page.tsx
+    │   └── api/{run,approve}/  # SSE stream + HITL resolve
+    ├── components/             # ControlBar, AuditColumn, ApprovalModal
+    └── lib/                    # in-memory pending-approval map + SSE helper
 ```
